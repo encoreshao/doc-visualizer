@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{TITLE}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+
+  <style>
+    /* ── Design Tokens ──────────────────────── */
+    :root {
+      --bg:         #F7F8FA;
+      --surface:    #FFFFFF;
+      --surface-2:  #F1F4F8;
+      --border:     #E4E8EF;
+      --primary:    #2563EB;
+      --primary-dk: #1D4ED8;
+      --primary-10: #EFF6FF;
+      --primary-20: #DBEAFE;
+      --text-1:     #0F172A;
+      --text-2:     #374151;
+      --text-3:     #6B7280;
+      --text-4:     #9CA3AF;
+      --green:      #059669;
+      --green-10:   #ECFDF5;
+      --green-20:   #A7F3D0;
+      --amber:      #92400E;
+      --amber-10:   #FFFBEB;
+      --amber-20:   #FDE68A;
+      --sidebar-w:  250px;
+      --topbar-h:   50px;
+      --r:          10px;
+      --shadow-sm:  0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+      --shadow-md:  0 4px 16px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.04);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--text-2);
+      background: var(--bg);
+    }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* ── Progress bar ───────────────────────── */
+    #progress-bar {
+      position: fixed; top: 0; left: 0;
+      height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563EB, #7C3AED, #EC4899);
+      z-index: 200; transition: width 60ms linear;
+    }
+
+    /* ── Top bar ────────────────────────────── */
+    #topbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--topbar-h);
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      padding: 0 16px; gap: 10px;
+      z-index: 100;
+    }
+    .tb-logo {
+      width: 26px; height: 26px;
+      background: var(--primary);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .tb-logo svg { width: 14px; height: 14px; fill: white; }
+    .tb-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 13.5px; font-weight: 600;
+      color: var(--text-1);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px;
+    }
+    .tb-right { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 3px 10px;
+      font-size: 11.5px; color: var(--text-3); white-space: nowrap;
+    }
+    .chip svg { width: 11px; height: 11px; flex-shrink: 0; }
+    /* Slide mode toggle */
+    #slide-toggle {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--primary-10); border: 1px solid var(--primary-20);
+      color: var(--primary); border-radius: 20px;
+      padding: 4px 12px; font-size: 12px; font-weight: 500;
+      transition: background 150ms ease, box-shadow 150ms ease;
+    }
+    #slide-toggle:hover { background: var(--primary-20); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    #slide-toggle svg { width: 13px; height: 13px; }
+
+    /* ── Layout ─────────────────────────────── */
+    #layout { display: flex; padding-top: var(--topbar-h); min-height: 100vh; }
+
+    /* ── Sidebar ────────────────────────────── */
+    #sidebar {
+      width: var(--sidebar-w); min-width: var(--sidebar-w);
+      background: var(--surface); border-right: 1px solid var(--border);
+      position: sticky; top: var(--topbar-h);
+      height: calc(100vh - var(--topbar-h)); overflow-y: auto;
+      padding: 18px 0;
+    }
+    #sidebar::-webkit-scrollbar { width: 3px; }
+    #sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .sb-label {
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .1em;
+      color: var(--text-4); padding: 0 20px; margin-bottom: 6px;
+    }
+    #toc a {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px; margin: 0 8px;
+      border-radius: 6px; font-size: 12.5px;
+      color: var(--text-3); text-decoration: none;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    #toc a:hover { background: var(--primary-10); color: var(--primary); }
+    #toc a.active { background: var(--primary-10); color: var(--primary); font-weight: 500; }
+    #toc a .ti { font-size: 13px; flex-shrink: 0; }
+    #toc a .td { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #toc .sub { padding-left: 28px; font-size: 11.5px; color: var(--text-4); }
+    #toc .sub:hover { color: var(--primary); }
+
+    /* ── Main content ───────────────────────── */
+    #main { flex: 1; min-width: 0; padding: 32px 36px 100px; }
+
+    /* ── Hero card ──────────────────────────── */
+    #hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+    .hero-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #2563EB 0%, #7C3AED 50%, #EC4899 100%);
+    }
+    .hero-body { padding: 28px 32px 24px; }
+    .hero-body h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 24px; font-weight: 700; color: var(--text-1);
+      margin-bottom: 10px; line-height: 1.3;
+    }
+    .hero-body .overview-text {
+      font-size: 14.5px; line-height: 1.75; color: var(--text-2);
+      max-width: 780px; margin-bottom: 18px;
+    }
+    .hero-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ── Section header ─────────────────────── */
+    .sec-label {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .step-badge {
+      width: 22px; height: 22px; flex-shrink: 0;
+      background: var(--primary); color: white;
+      border-radius: 50%; font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Poppins', sans-serif;
+    }
+    .sec-label h2 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px; font-weight: 600; color: var(--text-1);
+    }
+    .sec-desc {
+      font-size: 11.5px; color: var(--text-4);
+      margin-left: auto; white-space: nowrap;
+    }
+
+    /* ── Card ───────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 20px 24px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ── Objectives ─────────────────────────── */
+    .objectives-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .objectives-list li {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 14px;
+      background: var(--primary-10);
+      border: 1px solid var(--primary-20);
+      border-radius: 8px; font-size: 13.5px; color: var(--text-1); line-height: 1.5;
+    }
+    .obj-num {
+      min-width: 20px; height: 20px;
+      background: var(--primary); color: white;
+      border-radius: 50%; font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    /* ── Diagram (zoom/pan) ─────────────────── */
+    .diagram-toolbar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 12px 0;
+      justify-content: flex-end;
+    }
+    .zoom-btn {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text-2); font-size: 15px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 120ms ease, border-color 120ms ease;
+      line-height: 1;
+    }
+    .zoom-btn:hover { background: var(--primary-10); border-color: var(--primary-20); color: var(--primary); }
+    #zoom-pct {
+      font-size: 11.5px; color: var(--text-3); min-width: 36px;
+      text-align: center; user-select: none;
+    }
+    .diagram-viewport {
+      overflow: hidden; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      margin: 8px 0 4px;
+      min-height: 160px;
+      position: relative; cursor: grab;
+    }
+    .diagram-viewport:active { cursor: grabbing; }
+    .diagram-pan {
+      display: flex; justify-content: center; align-items: flex-start;
+      padding: 20px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    .mermaid { display: inline-block; }
+    .mermaid svg { max-width: 100%; height: auto; }
+    .zoom-hint {
+      position: absolute; bottom: 8px; left: 12px;
+      font-size: 10.5px; color: var(--text-4);
+      pointer-events: none;
+    }
+
+    /* ── Key concepts ───────────────────────── */
+    .concepts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .concept-chip {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 13px 15px;
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+    .concept-chip:hover {
+      border-color: var(--primary);
+      box-shadow: 0 3px 14px rgba(37,99,235,.1);
+      transform: translateY(-2px);
+    }
+    .concept-chip .term {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600; font-size: 12.5px; color: var(--primary); margin-bottom: 5px;
+    }
+    .concept-chip .def { font-size: 11.5px; color: var(--text-3); line-height: 1.5; }
+
+    /* ── Content sections ───────────────────── */
+    .content-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); margin-bottom: 10px; overflow: hidden;
+      transition: box-shadow 180ms ease;
+    }
+    .content-section:hover { box-shadow: var(--shadow-sm); }
+    .sec-hdr {
+      padding: 13px 18px; display: flex; align-items: center; gap: 10px;
+      cursor: pointer; user-select: none;
+      transition: background 120ms ease;
+    }
+    .sec-hdr:hover { background: var(--surface-2); }
+    .file-tag {
+      font-size: 10.5px; background: var(--primary-10);
+      color: var(--primary); border-radius: 4px;
+      padding: 2px 7px; font-weight: 500; white-space: nowrap;
+    }
+    .sec-hdr h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px; font-weight: 600; color: var(--text-1); flex: 1;
+    }
+    .chevron {
+      width: 20px; height: 20px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-4); border-radius: 4px;
+      transition: transform 250ms ease, background 120ms ease;
+    }
+    .chevron svg { width: 13px; height: 13px; }
+    .sec-hdr:hover .chevron { background: var(--border); }
+    .sec-hdr.open .chevron { transform: rotate(180deg); }
+    .sec-body { padding: 4px 18px 22px; border-top: 1px solid var(--border); }
+
+    /* ── Markdown ───────────────────────────── */
+    .md h1,.md h2,.md h3,.md h4,.md h5,.md h6 {
+      font-family: 'Poppins', sans-serif; font-weight: 600; color: var(--text-1);
+      margin-top: 20px; margin-bottom: 8px;
+    }
+    .md h2 { font-size: 17px; } .md h3 { font-size: 14.5px; }
+    .md p { margin-bottom: 11px; }
+    .md ul,.md ol { margin: 7px 0 12px 20px; }
+    .md li { margin-bottom: 4px; }
+    .md strong { color: var(--text-1); font-weight: 600; }
+    .md code {
+      font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 12.5px; background: var(--surface-2); color: #be185d;
+      padding: 2px 5px; border-radius: 4px; border: 1px solid var(--border);
+    }
+    .md pre {
+      background: #F9FAFB; border: 1px solid var(--border);
+      border-radius: 8px; padding: 15px 18px;
+      overflow-x: auto; margin: 8px 0 14px;
+    }
+    .md pre code { background: none; border: none; padding: 0; color: inherit; font-size: 12.5px; }
+    .md blockquote {
+      border-left: 3px solid var(--primary); padding: 10px 15px;
+      background: var(--primary-10); border-radius: 0 6px 6px 0;
+      margin-bottom: 12px; color: var(--text-2); font-style: italic;
+    }
+    .md table { border-collapse: collapse; width: 100%; margin-bottom: 14px; font-size: 13.5px; }
+    .md th,.md td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+    .md th { background: var(--surface-2); font-weight: 600; color: var(--text-1); font-size: 12.5px; }
+    .md a { color: var(--primary); text-decoration: none; border-bottom: 1px solid var(--primary-20); }
+    .md a:hover { border-bottom-color: var(--primary); }
+    .md img { max-width: 100%; border-radius: 6px; border: 1px solid var(--border); }
+    .md hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+    /* ── Quick Reference ────────────────────── */
+    .qr-card {
+      background: linear-gradient(135deg, var(--green-10), #f0fdf4);
+      border: 1px solid var(--green-20); border-radius: var(--r);
+      padding: 20px 24px; margin-bottom: 26px;
+    }
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 9px; margin-top: 4px;
+    }
+    .qr-item {
+      display: flex; align-items: flex-start; gap: 9px;
+      background: white; border: 1px solid var(--green-20);
+      border-radius: 8px; padding: 11px 13px; font-size: 13px;
+    }
+    .qr-dot {
+      width: 7px; height: 7px; background: var(--green);
+      border-radius: 50%; margin-top: 4px; flex-shrink: 0;
+    }
+    .qr-text { color: var(--text-2); line-height: 1.5; }
+    .qr-text strong { color: var(--text-1); }
+
+    /* ── Refresh banner ─────────────────────── */
+    #refresh-banner {
+      background: var(--amber-10); border: 1px solid var(--amber-20);
+      border-radius: var(--r); padding: 13px 18px;
+      font-size: 13px; color: var(--amber);
+      display: flex; align-items: center; gap: 10px; margin-top: 30px;
+    }
+    #refresh-banner svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* ── Divider ────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border), transparent);
+      margin: 10px 0 26px;
+    }
+
+    /* ── Back to top ────────────────────────── */
+    #back-top {
+      position: fixed; bottom: 24px; right: 24px;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--primary); color: white; border: none;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(37,99,235,.35);
+      opacity: 0; transform: translateY(8px);
+      transition: opacity 220ms ease, transform 220ms ease;
+      z-index: 80;
+    }
+    #back-top.visible { opacity: 1; transform: translateY(0); }
+    #back-top:hover { background: var(--primary-dk); }
+    #back-top svg { width: 15px; height: 15px; }
+
+    /* ═══════════════════════════════════════════
+       SLIDE MODE OVERLAY
+    ═══════════════════════════════════════════ */
+    #slide-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 300;
+      background: #0F172A;
+      flex-direction: column;
+    }
+    #slide-overlay.active { display: flex; }
+
+    /* Slide topbar */
+    #slide-topbar {
+      height: 52px; flex-shrink: 0;
+      background: rgba(15,23,42,.9); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      display: flex; align-items: center; padding: 0 20px; gap: 12px;
+    }
+    #slide-doc-name {
+      font-family: 'Poppins', sans-serif;
+      font-size: 13px; font-weight: 600; color: rgba(255,255,255,.7);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px;
+    }
+    #slide-counter {
+      font-size: 12px; color: rgba(255,255,255,.4);
+      background: rgba(255,255,255,.08); border-radius: 20px;
+      padding: 3px 10px; white-space: nowrap;
+    }
+    #slide-exit {
+      margin-left: auto; flex-shrink: 0;
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.7); border-radius: 6px;
+      padding: 5px 12px; font-size: 12px;
+      transition: background 150ms ease;
+    }
+    #slide-exit:hover { background: rgba(255,255,255,.15); color: white; }
+
+    /* Slide stage */
+    #slide-stage {
+      flex: 1; overflow-y: auto;
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 40px 40px 20px;
+    }
+    #slide-frame {
+      width: 100%; max-width: 860px;
+      background: var(--surface); border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,.5);
+      min-height: calc(100vh - 200px);
+      display: flex; flex-direction: column;
+    }
+    #slide-frame-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #2563EB, #7C3AED, #EC4899);
+    }
+    #slide-frame-inner {
+      flex: 1; padding: 36px 40px 32px;
+      overflow-y: auto;
+    }
+    #slide-frame-inner::-webkit-scrollbar { width: 4px; }
+    #slide-frame-inner::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* Slide titles inside frame */
+    .slide-section-icon { font-size: 28px; margin-bottom: 10px; display: block; }
+    .slide-section-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 22px; font-weight: 700; color: var(--text-1);
+      margin-bottom: 6px;
+    }
+    .slide-section-sub {
+      font-size: 13px; color: var(--text-4); margin-bottom: 24px;
+      padding-bottom: 20px; border-bottom: 1px solid var(--border);
+    }
+
+    /* Slide footer nav */
+    #slide-footer {
+      height: 64px; flex-shrink: 0;
+      background: rgba(15,23,42,.9); backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(255,255,255,.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; gap: 16px;
+    }
+    .slide-nav-btn {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.8); border-radius: 8px;
+      padding: 8px 16px; font-size: 13px; font-weight: 500;
+      transition: background 150ms ease; min-width: 90px;
+    }
+    .slide-nav-btn:hover:not(:disabled) { background: rgba(255,255,255,.18); color: white; }
+    .slide-nav-btn:disabled { opacity: .3; cursor: not-allowed; }
+    .slide-nav-btn svg { width: 14px; height: 14px; }
+    #slide-dots {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      justify-content: center; flex: 1;
+    }
+    .sdot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: rgba(255,255,255,.2);
+      border: none; padding: 0;
+      transition: background 180ms ease, transform 180ms ease;
+      cursor: pointer;
+    }
+    .sdot.active { background: #60A5FA; transform: scale(1.4); }
+    .sdot:hover:not(.active) { background: rgba(255,255,255,.4); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<!-- Top bar -->
+<div id="topbar">
+  <div class="tb-logo">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z"/></svg>
+  </div>
+  <span class="tb-title">{{TITLE}}</span>
+  <div class="tb-right">
+    <span class="chip">
+      <svg fill="currentColor" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/></svg>
+      {{FILE_COUNT}} file(s)
+    </span>
+    <span class="chip">
+      <svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      {{DATE}}
+    </span>
+    <button id="slide-toggle" title="Switch to Slide View (S)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      Slide View
+    </button>
+  </div>
+</div>
+
+<!-- Slide Overlay (hidden until activated) -->
+<div id="slide-overlay">
+  <div id="slide-topbar">
+    <span id="slide-doc-name">{{TITLE}}</span>
+    <span id="slide-counter">1 / 1</span>
+    <button id="slide-exit">✕ Exit Slides</button>
+  </div>
+  <div id="slide-stage">
+    <div id="slide-frame">
+      <div id="slide-frame-bar"></div>
+      <div id="slide-frame-inner"></div>
+    </div>
+  </div>
+  <div id="slide-footer">
+    <button class="slide-nav-btn" id="slide-prev" disabled>
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      Prev
+    </button>
+    <div id="slide-dots"></div>
+    <button class="slide-nav-btn" id="slide-next">
+      Next
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Layout -->
+<div id="layout">
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div style="padding: 0 12px 10px;">
+      <div class="sb-label">Contents</div>
+      <nav id="toc">
+        <a href="#hero" class="active"><span class="ti">📖</span><span class="td">Overview</span></a>
+        <a href="#section-objectives"><span class="ti">🎯</span><span class="td">Learning Goals</span></a>
+        <a href="#section-diagram"><span class="ti">🗺</span><span class="td">Concept Map</span></a>
+        <a href="#section-concepts"><span class="ti">💡</span><span class="td">Key Concepts</span></a>
+        <a href="#section-content"><span class="ti">📄</span><span class="td">Full Content</span></a>
+        <a href="#section-quickref"><span class="ti">⚡</span><span class="td">Quick Reference</span></a>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main id="main">
+
+    <!-- Hero -->
+    <div id="hero">
+      <div class="hero-bar"></div>
+      <div class="hero-body">
+        <h1>{{TITLE}}</h1>
+        <p class="overview-text" id="hero-overview">{{OVERVIEW}}</p>
+        <div class="hero-meta">
+          <span class="chip">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/></svg>
+            {{FILE_COUNT}} file(s)
+          </span>
+          <span class="chip">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            {{DATE}}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Learning Goals -->
+    <div id="section-objectives">
+      <div class="sec-label">
+        <span class="step-badge">1</span>
+        <h2>Learning Goals</h2>
+        <span class="sec-desc">What you will understand after reading</span>
+      </div>
+      <div class="card">
+        <ol class="objectives-list">{{OBJECTIVES}}</ol>
+      </div>
+    </div>
+
+    <!-- 2. Concept Map -->
+    <div id="section-diagram">
+      <div class="sec-label">
+        <span class="step-badge">2</span>
+        <h2>Concept Map</h2>
+        <span class="sec-desc">How everything connects · scroll to zoom · drag to pan</span>
+      </div>
+      <div class="card" style="padding:14px 16px;">
+        <div class="diagram-toolbar">
+          <span id="zoom-pct">100%</span>
+          <button class="zoom-btn" id="zoom-out" title="Zoom out">−</button>
+          <button class="zoom-btn" id="zoom-in" title="Zoom in">+</button>
+          <button class="zoom-btn" id="zoom-reset" title="Reset zoom" style="font-size:13px;">↺</button>
+        </div>
+        <div class="diagram-viewport" id="diagram-vp">
+          <div class="diagram-pan" id="diagram-pan">
+            <div class="mermaid">
+{{MERMAID_DIAGRAM}}
+            </div>
+          </div>
+          <span class="zoom-hint">Scroll to zoom · drag to pan</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Key Concepts -->
+    <div id="section-concepts">
+      <div class="sec-label">
+        <span class="step-badge">3</span>
+        <h2>Key Concepts</h2>
+        <span class="sec-desc">Building blocks of this document</span>
+      </div>
+      <div class="card">
+        <div class="concepts-grid" id="concepts-grid-el">{{CONCEPTS}}</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 4. Full Content -->
+    <div id="section-content">
+      <div class="sec-label">
+        <span class="step-badge">4</span>
+        <h2>Full Content</h2>
+        <span class="sec-desc">Click any section to expand / collapse</span>
+      </div>
+      {{CONTENT_SECTIONS}}
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 5. Quick Reference -->
+    <div id="section-quickref">
+      <div class="sec-label">
+        <span class="step-badge">5</span>
+        <h2>Quick Reference</h2>
+        <span class="sec-desc">Key takeaways to remember</span>
+      </div>
+      <div class="qr-card">
+        <div class="qr-grid" id="qr-grid-el">{{QUICK_REF}}</div>
+      </div>
+    </div>
+
+    <!-- Refresh note -->
+    <div id="refresh-banner">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      <span><strong>Refresh this view:</strong> ask Claude — "regenerate the doc view" or "update with focus on X" — a new page opens automatically.</span>
+    </div>
+
+  </main>
+</div>
+
+<button id="back-top" title="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+</button>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   1. MERMAID
+═══════════════════════════════════════════════════════ */
+mermaid.initialize({
+  startOnLoad: true, theme: 'base', securityLevel: 'loose',
+  themeVariables: {
+    primaryColor: '#EFF6FF', primaryBorderColor: '#93C5FD',
+    primaryTextColor: '#1E293B', lineColor: '#3B82F6',
+    edgeLabelBackground: '#F8FAFC', background: '#F7F8FA'
+  }
+});
+
+/* ═══════════════════════════════════════════════════════
+   2. RENDER MARKDOWN
+═══════════════════════════════════════════════════════ */
+document.querySelectorAll('[data-md]').forEach(el => {
+  el.innerHTML = marked.parse(el.getAttribute('data-md'));
+  el.querySelectorAll('pre code').forEach(c => hljs.highlightElement(c));
+});
+
+/* ═══════════════════════════════════════════════════════
+   3. COLLAPSIBLE SECTIONS
+═══════════════════════════════════════════════════════ */
+document.querySelectorAll('.sec-hdr').forEach(hdr => {
+  hdr.classList.add('open');
+  hdr.addEventListener('click', () => {
+    const open = hdr.classList.toggle('open');
+    hdr.nextElementSibling.style.display = open ? '' : 'none';
+  });
+});
+
+/* ═══════════════════════════════════════════════════════
+   4. PROGRESS BAR + BACK-TO-TOP
+═══════════════════════════════════════════════════════ */
+const progressBar = document.getElementById('progress-bar');
+const backTop = document.getElementById('back-top');
+window.addEventListener('scroll', () => {
+  const pct = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight) * 100;
+  progressBar.style.width = Math.min(pct, 100) + '%';
+  backTop.classList.toggle('visible', window.scrollY > 400);
+}, { passive: true });
+
+/* ═══════════════════════════════════════════════════════
+   5. SCROLL SPY
+═══════════════════════════════════════════════════════ */
+const spySections = ['hero','section-objectives','section-diagram','section-concepts','section-content','section-quickref'];
+const tocLinks = document.querySelectorAll('#toc a');
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { threshold: 0.2, rootMargin: '-48px 0px -60% 0px' });
+spySections.forEach(id => { const el = document.getElementById(id); if (el) spy.observe(el); });
+
+/* ═══════════════════════════════════════════════════════
+   6. DIAGRAM ZOOM + PAN
+═══════════════════════════════════════════════════════ */
+(function() {
+  const vp    = document.getElementById('diagram-vp');
+  const pan   = document.getElementById('diagram-pan');
+  const pct   = document.getElementById('zoom-pct');
+  let z = 1, tx = 0, ty = 0;
+  let drag = false, ox = 0, oy = 0;
+
+  function apply() {
+    pan.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+    pan.style.transformOrigin = '0 0';
+    pct.textContent = Math.round(z * 100) + '%';
+  }
+
+  function clampZ(v) { return Math.max(0.2, Math.min(4, v)); }
+
+  // Wheel zoom (centered on cursor)
+  vp.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = vp.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    const newZ = clampZ(z + delta);
+    tx = mx - (mx - tx) * (newZ / z);
+    ty = my - (my - ty) * (newZ / z);
+    z = newZ;
+    apply();
+  }, { passive: false });
+
+  // Drag pan
+  vp.addEventListener('mousedown', e => {
+    drag = true; ox = e.clientX - tx; oy = e.clientY - ty;
+    vp.style.cursor = 'grabbing';
+  });
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    tx = e.clientX - ox; ty = e.clientY - oy; apply();
+  });
+  window.addEventListener('mouseup', () => { drag = false; vp.style.cursor = ''; });
+
+  // Touch zoom (pinch)
+  let lastDist = 0;
+  vp.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) lastDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  }, { passive: true });
+  vp.addEventListener('touchmove', e => {
+    if (e.touches.length === 2) {
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      z = clampZ(z * (d / lastDist)); lastDist = d; apply();
+    }
+  }, { passive: true });
+
+  // Buttons
+  document.getElementById('zoom-in').addEventListener('click', () => { z = clampZ(z + 0.2); apply(); });
+  document.getElementById('zoom-out').addEventListener('click', () => { z = clampZ(z - 0.2); apply(); });
+  document.getElementById('zoom-reset').addEventListener('click', () => { z = 1; tx = 0; ty = 0; apply(); });
+})();
+
+/* ═══════════════════════════════════════════════════════
+   7. SLIDE MODE
+═══════════════════════════════════════════════════════ */
+(function() {
+  const overlay   = document.getElementById('slide-overlay');
+  const frameInner= document.getElementById('slide-frame-inner');
+  const counter   = document.getElementById('slide-counter');
+  const dotsRow   = document.getElementById('slide-dots');
+  const btnPrev   = document.getElementById('slide-prev');
+  const btnNext   = document.getElementById('slide-next');
+
+  let slides = [], current = 0;
+
+  // Build slides array after mermaid renders (~600ms delay)
+  function buildSlides() {
+    slides = [];
+
+    // Slide 0: Overview
+    const overviewText = document.getElementById('hero-overview');
+    slides.push({
+      icon: '📖', title: '{{TITLE}}', sub: 'Overview',
+      html: `<p style="font-size:15.5px;line-height:1.8;color:var(--text-2);max-width:700px">${overviewText ? overviewText.innerHTML : ''}</p>`
+    });
+
+    // Slide 1: Learning Goals
+    const objEl = document.querySelector('.objectives-list');
+    slides.push({
+      icon: '🎯', title: 'Learning Goals', sub: 'What you will understand after reading',
+      html: objEl ? `<ol class="objectives-list" style="max-width:680px">${objEl.innerHTML}</ol>` : ''
+    });
+
+    // Slide 2: Concept Map
+    const svgEl = document.querySelector('.mermaid svg');
+    const svgHtml = svgEl ? `<div style="display:flex;justify-content:center;overflow-x:auto">${svgEl.outerHTML}</div>`
+                          : '<p style="color:var(--text-4)">Diagram not yet rendered.</p>';
+    slides.push({ icon: '🗺', title: 'Concept Map', sub: 'How everything connects', html: svgHtml });
+
+    // Slide 3: Key Concepts
+    const cgEl = document.getElementById('concepts-grid-el');
+    slides.push({
+      icon: '💡', title: 'Key Concepts', sub: 'Building blocks of this document',
+      html: cgEl ? `<div class="concepts-grid">${cgEl.innerHTML}</div>` : ''
+    });
+
+    // Slides per content section
+    document.querySelectorAll('.content-section').forEach(sec => {
+      const title = sec.querySelector('h3') ? sec.querySelector('h3').textContent : 'Section';
+      const body  = sec.querySelector('[data-md]');
+      const tag   = sec.querySelector('.file-tag');
+      slides.push({
+        icon: '📄', title: title,
+        sub: tag ? tag.textContent : 'Document content',
+        html: body ? `<div class="md">${body.innerHTML}</div>` : ''
+      });
+    });
+
+    // Last slide: Quick Reference
+    const qrEl = document.getElementById('qr-grid-el');
+    slides.push({
+      icon: '⚡', title: 'Quick Reference', sub: 'Key takeaways to remember',
+      html: qrEl ? `<div class="qr-grid">${qrEl.innerHTML}</div>` : ''
+    });
+
+    buildDots();
+  }
+
+  function buildDots() {
+    dotsRow.innerHTML = '';
+    slides.forEach((_, i) => {
+      const d = document.createElement('button');
+      d.className = 'sdot' + (i === current ? ' active' : '');
+      d.title = slides[i].title;
+      d.addEventListener('click', () => goTo(i));
+      dotsRow.appendChild(d);
+    });
+  }
+
+  function renderSlide(i) {
+    const s = slides[i];
+    frameInner.innerHTML = `
+      <span class="slide-section-icon">${s.icon}</span>
+      <div class="slide-section-title">${s.title}</div>
+      <div class="slide-section-sub">${s.sub} &nbsp;·&nbsp; ${i + 1} of ${slides.length}</div>
+      ${s.html}
+    `;
+    // Re-highlight code in rendered slide
+    frameInner.querySelectorAll('pre code').forEach(c => hljs.highlightElement(c));
+    counter.textContent = `${i + 1} / ${slides.length}`;
+    btnPrev.disabled = i === 0;
+    btnNext.disabled = i === slides.length - 1;
+    document.querySelectorAll('.sdot').forEach((d, idx) => d.classList.toggle('active', idx === i));
+    frameInner.scrollTop = 0;
+  }
+
+  function goTo(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    renderSlide(current);
+  }
+
+  function openSlides() {
+    if (!slides.length) buildSlides();
+    current = 0;
+    renderSlide(0);
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSlides() {
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('slide-toggle').addEventListener('click', openSlides);
+  document.getElementById('slide-exit').addEventListener('click', closeSlides);
+  btnPrev.addEventListener('click', () => goTo(current - 1));
+  btnNext.addEventListener('click', () => goTo(current + 1));
+
+  // Keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (!overlay.classList.contains('active')) {
+      if (e.key === 's' || e.key === 'S') openSlides();
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   { e.preventDefault(); goTo(current - 1); }
+    if (e.key === 'Escape') closeSlides();
+  });
+
+  // Build after mermaid has rendered
+  setTimeout(buildSlides, 800);
+})();
+</script>
+</body>
+</html>
